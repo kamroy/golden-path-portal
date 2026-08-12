@@ -35,6 +35,20 @@ Ouvre `http://localhost:4000`.
      départ), Service, Ingress, PodDisruptionBudget, NetworkPolicy dédiée
    - `Dockerfile` minimal
    - `.github-workflow.yaml` : pipeline CI de base
+3. **Suggestion IA (optionnelle)** — sur `/new`, décris ton service en
+   langage naturel ("une API qui gère les commandes, faible trafic, pour
+   team-b") et un modèle pré-remplit les 4 champs du formulaire avec sa
+   justification. **Rien n'est généré à ce stade** — tu vérifies/ajustes,
+   puis cliques toi-même sur "Générer les manifests". Voir
+   [ADR-0002](docs/adr/0002-ai-suggestion-pas-generation.md) pour le
+   raisonnement complet.
+
+   Nécessite une clé API Anthropic :
+   ```bash
+   export ANTHROPIC_API_KEY="sk-ant-..."
+   ```
+   Le reste du portail (catalogue, scaffolding classique) fonctionne
+   sans cette variable.
 
 ## Intégrer un service généré dans la plateforme
 

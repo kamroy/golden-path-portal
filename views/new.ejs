@@ -6,6 +6,20 @@
   <div class="error"><%= error %></div>
 <% } %>
 
+<div style="background:#1a1d24; border:1px solid #2a2d35; border-radius:8px; padding:18px; margin-bottom:24px;">
+  <label for="aiDescription" style="margin-bottom:8px;">
+    🤖 Décris ton service en langage naturel (optionnel)
+  </label>
+  <textarea id="aiDescription" rows="2" placeholder="ex: une API qui gère les commandes, faible trafic, pour l'équipe team-b"
+    style="width:100%; padding:10px 12px; background:#0f1115; border:1px solid #2a2d35; border-radius:6px; color:#e6e6e6; font-size:0.92rem; font-family:inherit; resize:vertical;"></textarea>
+  <div class="hint" style="margin-top:8px; margin-bottom:12px;">
+    Le modèle ne fait que pré-remplir les champs ci-dessous — rien n'est généré tant que tu n'as pas cliqué sur "Générer les manifests" (voir ADR-0002).
+  </div>
+  <button type="button" id="suggestBtn" class="btn" style="background:#3a3d45; color:#e6e6e6;">Suggérer les paramètres</button>
+  <span id="suggestStatus" style="margin-left:10px; font-size:0.85rem; color:#9aa0ab;"></span>
+  <div id="suggestRationale" style="margin-top:10px; font-size:0.85rem; color:#8fbcff; display:none;"></div>
+</div>
+
 <form method="POST" action="/new">
   <label for="serviceName">Nom du service</label>
   <input type="text" id="serviceName" name="serviceName" placeholder="ex: orders-api" required>
@@ -33,6 +47,50 @@
   NetworkPolicy dédiée, Dockerfile, et un pipeline CI — sans que tu aies à
   connaître ces contraintes en détail.
 </div>
+
+<script>
+  document.getElementById('suggestBtn').addEventListener('click', async () => {
+    const description = document.getElementById('aiDescription').value.trim();
+    const statusEl = document.getElementById('suggestStatus');
+    const rationaleEl = document.getElementById('suggestRationale');
+
+    if (!description) {
+      statusEl.textContent = 'Décris ton service d\'abord.';
+      return;
+    }
+
+    statusEl.textContent = 'Réflexion en cours...';
+    rationaleEl.style.display = 'none';
+
+    try {
+      const res = await fetch('/new/suggest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        statusEl.textContent = 'Erreur : ' + (data.error || 'inconnue');
+        return;
+      }
+
+      // Pré-remplit le formulaire — le développeur garde la main pour ajuster.
+      if (data.serviceName) document.getElementById('serviceName').value = data.serviceName;
+      if (data.tenant) document.getElementById('tenant').value = data.tenant;
+      if (data.port) document.getElementById('port').value = data.port;
+      if (data.replicas) document.getElementById('replicas').value = data.replicas;
+
+      statusEl.textContent = 'Champs pré-remplis — vérifie avant de générer.';
+      if (data.rationale) {
+        rationaleEl.textContent = '💡 ' + data.rationale;
+        rationaleEl.style.display = 'block';
+      }
+    } catch (err) {
+      statusEl.textContent = 'Erreur réseau : ' + err.message;
+    }
+  });
+</script>
 
 </body>
 </html>

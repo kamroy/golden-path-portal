@@ -6,14 +6,17 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const ejs = require("ejs");
+const Anthropic = require("@anthropic-ai/sdk");
 
 const app = express();
+const anthropic = new Anthropic(); // lit ANTHROPIC_API_KEY depuis l'environnement
 const PORT = process.env.PORT || 4000;
 const CATALOG_PATH = path.join(__dirname, "catalog.json");
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 // Tenants valides = ceux qui existent réellement dans multi-tenant-platform.
@@ -37,6 +40,59 @@ app.get("/", (req, res) => {
 });
 
 // --- Formulaire de scaffolding ---
+// --- Suggestion IA des paramètres à partir d'une description libre ---
+// Ne génère JAMAIS de fichier — propose seulement des valeurs qui
+// pré-remplissent le formulaire existant. Voir ADR-0002.
+app.post("/new/suggest", async (req, res) => {
+  const description = (req.body.description || "").trim();
+  if (!description) {
+    return res.status(400).json({ error: "Description vide." });
+  }
+
+  const systemPrompt = `Tu aides à pré-remplir un formulaire de scaffolding de service Kubernetes.
+Tenants disponibles : ${VALID_TENANTS.join(", ")}.
+À partir de la description en langage naturel du développeur, propose :
+- serviceName : kebab-case, lettres minuscules/chiffres/tirets, commence par une lettre, 3-30 caractères
+- tenant : un des tenants disponibles (choisis le plus plausible, sans autre info choisis "team-a")
+- port : un port raisonnable (3000 par défaut si rien n'est précisé)
+- replicas : 2 par défaut ; 1 si le service est décrit comme un outil interne/faible criticité ; 3+ si "haute disponibilité" ou "fort trafic" est mentionné
+- rationale : une phrase courte expliquant tes choix
+
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant/après, au format exact :
+{"serviceName": "...", "tenant": "...", "port": 0, "replicas": 0, "rationale": "..."}`;
+
+  try {
+    const response = await anthropic.messages.create({
+      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5",
+      max_tokens: 300,
+      system: systemPrompt,
+      messages: [{ role: "user", content: description }],
+    });
+
+    const textBlock = response.content.find((b) => b.type === "text");
+    if (!textBlock) {
+      return res.status(502).json({ error: "Réponse du modèle vide." });
+    }
+
+    let suggestion;
+    try {
+      suggestion = JSON.parse(textBlock.text);
+    } catch {
+      return res.status(502).json({
+        error: "Le modèle n'a pas renvoyé un JSON valide.",
+        raw: textBlock.text,
+      });
+    }
+
+    // Le modèle ne fait que suggérer — la validation stricte reste dans
+    // POST /new au moment de la génération réelle (voir ADR-0002).
+    res.json(suggestion);
+  } catch (err) {
+    console.error("Erreur suggestion IA:", err);
+    res.status(502).json({ error: `Erreur du modèle : ${err.message}` });
+  }
+});
+
 app.get("/new", (req, res) => {
   res.render("new", { tenants: VALID_TENANTS, error: null });
 });
