@@ -71,7 +71,7 @@ Temps entre "ouvrir le formulaire" et "avoir des manifests conformes prêts
 à commit" : cible < 2 minutes, contre ~20-30 minutes en copiant/adaptant
 un exemple existant à la main et en devinant les contraintes de sécurité.
 
-## 7. Ce que ça démontre (angle recrutement)
+## 7. Ce que ça démontre
 
 - Compréhension que la gouvernance seule (projet 1) ne suffit pas — sans
   chemin pavé, les garde-fous deviennent de la friction plutôt que de la
