@@ -1,0 +1,13 @@
+{
+  "name": "golden-path-portal",
+  "version": "1.0.0",
+  "description": "Portail self-service de scaffolding pour multi-tenant-platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ejs": "^3.1.10"
+  }
+}

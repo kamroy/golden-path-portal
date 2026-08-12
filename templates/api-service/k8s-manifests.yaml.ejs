@@ -1,0 +1,124 @@
+<%# Template golden path : conforme PodSecurity "restricted" dès le départ.
+    Ce template encode les leçons de l'ADR-0006 (multi-tenant-platform) :
+    demo-api avait été rejeté au premier déploiement faute de
+    allowPrivilegeEscalation/capabilities/seccompProfile. Ici, un
+    développeur qui remplit juste le formulaire obtient un manifest
+    conforme sans jamais avoir à connaître cette contrainte. %>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <%= serviceName %>
+  namespace: <%= tenant %>
+  labels:
+    app: <%= serviceName %>
+    managed-by: golden-path-portal
+spec:
+  replicas: <%= replicas %>
+  selector:
+    matchLabels:
+      app: <%= serviceName %>
+  template:
+    metadata:
+      labels:
+        app: <%= serviceName %>
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: <%= serviceName %>
+          image: <%= image %>
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - containerPort: <%= port %>
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: <%= port %>
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: <%= port %>
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: <%= serviceName %>
+  namespace: <%= tenant %>
+spec:
+  selector:
+    app: <%= serviceName %>
+  ports:
+    - port: 80
+      targetPort: <%= port %>
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: <%= serviceName %>-pdb
+  namespace: <%= tenant %>
+spec:
+  minAvailable: <%= Math.max(1, replicas - 1) %>
+  selector:
+    matchLabels:
+      app: <%= serviceName %>
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: <%= serviceName %>
+  namespace: <%= tenant %>
+  annotations:
+    nginx.ingress.kubernetes.io/enable-metrics: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: <%= serviceName %>.<%= tenant %>.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: <%= serviceName %>
+                port:
+                  number: 80
+---
+<%# NetworkPolicy dédiée pour laisser ingress-nginx atteindre ce service
+    précis, cohérent avec le pattern deny-all du tenant (voir
+    multi-tenant-platform/tenants/<tenant>/02-networkpolicy.yaml) %>
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-nginx-<%= serviceName %>
+  namespace: <%= tenant %>
+spec:
+  podSelector:
+    matchLabels:
+      app: <%= serviceName %>
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: <%= port %>

@@ -1,0 +1,22 @@
+name: Build and push <%= serviceName %>
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tenants/<%= tenant %>/services/<%= serviceName %>/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t <%= serviceName %>:${{ github.sha }} tenants/<%= tenant %>/services/<%= serviceName %>
+
+      # Étape volontairement simplifiée pour la démo : dans un contexte
+      # réel, push vers un registry privé (ECR/GCR/Harbor) avec des
+      # credentials scopés, pas de push public.
+      - name: Push image (placeholder)
+        run: echo "docker push <registry>/<%= serviceName %>:${{ github.sha }}"

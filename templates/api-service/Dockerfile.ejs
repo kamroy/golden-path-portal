@@ -1,0 +1,12 @@
+FROM node:20-alpine
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+
+# Cohérent avec securityContext.runAsUser: 1000 du Deployment généré
+USER 1000
+
+EXPOSE <%= port %>
+CMD ["node", "index.js"]

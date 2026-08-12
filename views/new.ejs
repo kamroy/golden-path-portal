@@ -1,0 +1,38 @@
+<%- include('_head') %>
+
+<h2 style="font-size:1.1rem;">Nouveau service</h2>
+
+<% if (error) { %>
+  <div class="error"><%= error %></div>
+<% } %>
+
+<form method="POST" action="/new">
+  <label for="serviceName">Nom du service</label>
+  <input type="text" id="serviceName" name="serviceName" placeholder="ex: orders-api" required>
+  <div class="hint">Lettres minuscules, chiffres, tirets. Commence par une lettre.</div>
+
+  <label for="tenant">Tenant cible</label>
+  <select id="tenant" name="tenant" required>
+    <% tenants.forEach(t => { %>
+      <option value="<%= t %>"><%= t %></option>
+    <% }) %>
+  </select>
+
+  <label for="port">Port du conteneur</label>
+  <input type="number" id="port" name="port" value="3000" required>
+
+  <label for="replicas">Nombre de replicas</label>
+  <input type="number" id="replicas" name="replicas" value="2" min="1" max="10" required>
+
+  <button type="submit" class="btn">Générer les manifests</button>
+</form>
+
+<div class="hint" style="margin-top:24px;">
+  Le template génère automatiquement : Deployment conforme au standard
+  PodSecurity <code>restricted</code>, Service, Ingress, PodDisruptionBudget,
+  NetworkPolicy dédiée, Dockerfile, et un pipeline CI — sans que tu aies à
+  connaître ces contraintes en détail.
+</div>
+
+</body>
+</html>

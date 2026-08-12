@@ -1,0 +1,34 @@
+<%- include('_head') %>
+
+<div class="success-box">
+  <strong>✅ Service <%= serviceName %> généré.</strong>
+  <p style="margin-bottom:0;">Fichiers créés dans <code><%= outDir %>/</code></p>
+</div>
+
+<h2 style="font-size:1rem; margin-top:28px;">Prochaine étape</h2>
+<p style="color:#9aa0ab; font-size:0.9rem;">
+  Les fichiers sont générés localement, pas encore poussés — golden path
+  ne veut pas dire zéro contrôle humain avant que ça touche au repo de
+  plateforme (voir design-doc.md section 5).
+</p>
+
+<pre># Les manifests K8s vont dans tenants/&lt;tenant&gt;/ (surveillé par ArgoCD,
+# à plat — pas de sous-dossier, sinon ArgoCD ne les détecte pas)
+cp <%= outDir %>/k8s-manifests.yaml ../multi-tenant-platform/tenants/<%= tenant %>/<%= serviceName %>.yaml
+
+# Le Dockerfile et le pipeline CI sont du code applicatif, pas de la
+# config plateforme : ils vont ailleurs dans le repo (jamais dans
+# tenants/&lt;tenant&gt;/, qu'ArgoCD interpréterait à tort comme un manifest)
+mkdir -p ../multi-tenant-platform/services/<%= tenant %>/<%= serviceName %>
+cp <%= outDir %>/Dockerfile ../multi-tenant-platform/services/<%= tenant %>/<%= serviceName %>/
+
+cd ../multi-tenant-platform
+git add tenants/<%= tenant %>/<%= serviceName %>.yaml services/<%= tenant %>/<%= serviceName %>
+git commit -m "feat: scaffold <%= serviceName %> via golden path portal"
+git push
+# ArgoCD synchronise automatiquement — le service est en prod en &lt;1 min</pre>
+
+<a href="/" class="btn" style="margin-top:12px;">Retour au catalogue</a>
+
+</body>
+</html>

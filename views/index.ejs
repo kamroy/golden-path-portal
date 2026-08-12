@@ -1,0 +1,39 @@
+<%- include('_head') %>
+
+<p style="color:#9aa0ab; margin-bottom: 24px;">
+  Catalogue des services scaffoldés sur <code>multi-tenant-platform</code>.
+</p>
+
+<a href="/new" class="btn">+ Nouveau service</a>
+
+<% if (services.length === 0) { %>
+  <div class="empty">Aucun service enregistré pour l'instant.</div>
+<% } else { %>
+  <table>
+    <thead>
+      <tr>
+        <th>Service</th>
+        <th>Tenant</th>
+        <th>Port</th>
+        <th>Replicas</th>
+        <th>Statut</th>
+        <th>Créé le</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% services.forEach(s => { %>
+        <tr>
+          <td><code><%= s.serviceName %></code></td>
+          <td><%= s.tenant %></td>
+          <td><%= s.port %></td>
+          <td><%= s.replicas %></td>
+          <td><span class="badge badge-<%= s.status %>"><%= s.status %></span></td>
+          <td><%= new Date(s.createdAt).toLocaleString('fr-FR') %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+
+</body>
+</html>
